@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1a30">
+<link rel="icon" href="data:,">
+<title>Adriatic Photo Scroll</title>
+<!--
+  Adriatic Photo Scroll - GitHub copy (scroll.html)
+  One file. Nothing is loaded from anywhere else, and nothing is sent anywhere.
+  Pictures, addresses and notes are kept in this phone's browser storage only.
+-->
+<style>
+:root{ /* one phone-width column: dark tool row sticks on top, camera bar sticks at the bottom, photo cards scroll between */
+  --bg:#e9edf3; --surface:#ffffff; --ink:#0f1a30; --muted:#566178; --line:#cdd5e1;
+  --bar:#0f1a30; --bar-ink:#f2f5fa; --bar-line:#2c3b5d; --accent:#f5a30a; --accent-ink:#1b1300; --tint:#fff1cf;
+  --ok:#17794a; --warn:#8a5200; --bad:#b3261e;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{--bg:#0a111f;--surface:#141d31;--ink:#e9edf5;--muted:#9ba7bc;--line:#2a3652;--bar:#060b16;--bar-ink:#f2f5fa;--bar-line:#27344f;--accent:#f7ad1f;--accent-ink:#1b1300;--tint:#3a2c08;--ok:#56c48d;--warn:#f0b24a;--bad:#ff8a80;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{height:100%}
+body{margin:0;min-height:100%;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 17px/1.45 var(--body);-webkit-text-size-adjust:100%}
+h1,h2{font-weight:700;line-height:1.12;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:10px 16px;border-radius:10px;border:1px solid transparent;font-weight:700;font-size:17px;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent;user-select:none}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.dark{background:var(--bar);color:var(--bar-ink);border-color:var(--bar-line)}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.danger{background:var(--bad);color:#fff}
+.btn:disabled,.btn.off{opacity:.45;cursor:not-allowed}
+.btn svg{width:22px;height:22px;flex:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* top */
+.brand{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--bar);color:var(--bar-ink)}
+.brandname{font-weight:700;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+.ver{font-size:14px;font-weight:600;padding:1px 7px;border-radius:6px;border:1px solid var(--bar-line);opacity:.85}
+.tools{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--bar-ink);border-top:1px solid var(--bar-line);padding:8px 16px}
+.tools-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.count{font-weight:700;font-size:17px;padding:4px 9px;border-radius:7px;background:var(--accent);color:var(--accent-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.count[data-level="warn"]{background:#ffd66b}
+.count[data-level="full"]{background:var(--bad);color:#fff}
+.toolbtns{margin-left:auto;display:flex;gap:6px}
+.tbtn{min-height:44px;padding:6px 11px;border-radius:9px;border:1px solid var(--bar-line);background:#1b2947;color:var(--bar-ink);font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.tbtn.gold{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tbtn:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:15px;font-weight:600;padding:6px 16px;text-align:center;background:var(--surface);border-bottom:1px solid var(--line);color:var(--muted)}
+.status[data-kind="ok"]{color:var(--ok)}
+.status[data-kind="bad"]{color:var(--bad);background:var(--tint)}
+
+/* scroll */
+main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:16px 16px 28px}
+.start{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.start h1{font-size:28px}
+.how{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.jobhead{padding:4px 2px 14px;border-bottom:3px solid var(--ink);margin-bottom:16px}
+.eyebrow{margin:0 0 2px;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.jobhead h1{font-size:28px;overflow-wrap:anywhere}
+.jobmeta{margin:6px 0 0;color:var(--muted);font-size:16px;font-variant-numeric:tabular-nums}
+#cards{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ctop{display:flex;align-items:center;gap:8px;padding:6px 12px}
+.tag{font-weight:700;font-size:17px;padding:3px 9px;border-radius:7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag.pic{background:var(--bar);color:var(--bar-ink)}
+.tag.txt{background:var(--tint);color:var(--ink);border:1px solid var(--accent)}
+.time{flex:1;min-width:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state{font-size:14px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.state[data-kind="ok"]{color:var(--ok)}
+.state[data-kind="bad"]{color:var(--bad)}
+.link{background:none;border:0;padding:10px 4px;min-height:44px;color:var(--muted);font-weight:600;font-size:15px;text-decoration:underline;cursor:pointer}
+.shot{background:#0b0f18;display:flex;justify-content:center}
+.shot img{display:block;max-width:100%;height:auto;max-height:78vh;width:auto}
+.miss{display:none;margin:0;padding:28px 16px;color:#d5dbe6;text-align:center}
+.shot.broken img{display:none}
+.shot.broken .miss{display:block}
+.cbody{padding:12px;display:flex;flex-direction:column;gap:10px;scroll-margin-bottom:96px}
+.ttop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nstate,.size{font-size:14px;color:var(--muted)}
+.size{margin-left:auto;font-variant-numeric:tabular-nums}
+textarea{width:100%;min-height:92px;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:18px;line-height:1.4;resize:vertical}
+.card.hearing textarea{border-color:var(--bad)}
+.kbhint{margin:0;font-size:15px;color:var(--muted)}
+body.has-talk:not(.talk-trouble) .kbhint{display:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts .btn{flex:1 1 200px}
+.mic{display:none}
+body.has-talk .mic{display:inline-flex}
+.mic.live{background:var(--bad);border-color:var(--bad);color:#fff}
+.none,.left{margin:18px 2px 0;color:var(--muted);font-size:17px}
+.left{font-weight:700;color:var(--warn)}
+.full{margin-top:18px;padding:16px;border-radius:14px;border:2px solid var(--bad);background:var(--surface);display:flex;flex-direction:column;gap:12px}
+.full p{margin:0}
+
+/* camera bar */
+.cam{position:sticky;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.cam-in{max-width:720px;margin:0 auto;display:flex;gap:8px}
+.take{flex:1;min-height:58px;font-size:20px}
+.gal{min-height:58px}
+
+/* pop-ups */
+dialog{width:min(92vw,460px);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:20px 18px;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(6,11,22,.62)}
+dialog h2{font-size:26px;margin-bottom:12px}
+dialog form,dialog .dbody{display:flex;flex-direction:column;gap:8px}
+dialog label{font-weight:700;margin-top:6px}
+dialog input{min-height:52px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:19px;width:100%}
+.hint{margin:0;font-size:15px;color:var(--muted)}
+.row{display:flex;gap:8px;margin-top:14px}
+.row .btn{flex:1}
+.slist{display:flex;flex-direction:column;gap:8px}
+.sitem{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:12px 14px;min-height:56px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
+.sitem b{font-size:18px;overflow-wrap:anywhere}
+.sitem span{font-size:15px;color:var(--muted)}
+.sitem[aria-current="true"]{border-color:var(--accent);background:var(--tint)}
+#askText{margin:0;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;width:max-content;max-width:min(92vw,520px);padding:12px 16px;border-radius:12px;background:var(--bar);color:var(--bar-ink);border:1px solid var(--bar-line);font-weight:600;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+.busy{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(6,11,22,.62)}
+.busy p{margin:0;padding:18px 22px;border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;font-size:19px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header class="brand"><span class="brandname">Adriatic Photo Scroll</span><span class="ver" id="ver"></span></header>
+<div class="tools">
+  <div class="tools-in">
+    <span class="count" id="count">No scroll open</span>
+    <div class="toolbtns">
+      <button type="button" class="tbtn" id="btnNew">New Scroll</button>
+      <button type="button" class="tbtn" id="btnScrolls">Scrolls</button>
+      <button type="button" class="tbtn gold" id="btnSendAll" disabled>Send PDF</button>
+    </div>
+  </div>
+</div>
+<div class="status" id="status" role="status">Opening…</div>
+
+<main id="main">
+  <section class="start" id="start">
+    <h1>Start a photo scroll</h1>
+    <ol class="how">
+      <li>Type the job street address.</li>
+      <li>Take a photo. It is shrunk and stamped right away.</li>
+      <li>Talk or type the note in the box under it.</li>
+      <li>Tap Send PDF and pick your email.</li>
+    </ol>
+    <button type="button" class="btn primary" id="btnStart">Start a New Scroll</button>
+  </section>
+
+  <section id="job" hidden>
+    <header class="jobhead">
+      <p class="eyebrow">Adriatic Restoration Corp.</p>
+      <h1 id="jobAddr"></h1>
+      <p class="jobmeta" id="jobMeta"></p>
+    </header>
+    <div id="cards"></div>
+    <p class="none" id="none">No pictures yet. Tap Take Photo at the bottom.</p>
+    <p class="left" id="left" hidden></p>
+    <div class="full" id="full" hidden>
+      <p><strong>This scroll is full.</strong> It has 15 pictures. Start the next part to keep going. The numbers keep counting.</p>
+      <button type="button" class="btn primary" id="btnPart">Start Part 2 — Same Address</button>
+    </div>
+  </section>
+</main>
+
+<div class="cam">
+  <div class="cam-in">
+    <label class="btn primary take off" for="inCam" id="lblCam" role="button" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span id="takeText">Start a scroll first</span>
+    </label>
+    <label class="btn dark gal off" for="inGal" id="lblGal" role="button" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="15.5" cy="9" r="1.5"/></svg>
+      <span>Gallery</span>
+    </label>
+    <!-- same camera button that passed on camera-test.html -->
+    <input class="vh" type="file" id="inCam" accept="image/*" capture="environment" disabled>
+    <input class="vh" type="file" id="inGal" accept="image/*" multiple disabled>
+  </div>
+</div>
+
+<dialog id="dlgNew" aria-labelledby="newTitle">
+  <form id="frmNew" novalidate>
+    <h2 id="newTitle">New scroll</h2>
+    <label for="inAddr">Job street address</label>
+    <input id="inAddr" type="text" autocomplete="off" autocapitalize="words" maxlength="60" placeholder="123 Main Street">
+    <p class="hint">This goes on every picture. Check the spelling.</p>
+    <label for="inFirst">First picture number</label>
+    <input id="inFirst" type="number" inputmode="numeric" min="1" max="99999">
+    <p class="hint" id="firstHint"></p>
+    <p class="hint" id="newErr" style="color:var(--bad);font-weight:700" hidden></p>
+    <div class="row">
+      <button type="button" class="btn ghost" id="newCancel">Cancel</button>
+      <button type="submit" class="btn primary">Start Scroll</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dlgScrolls" aria-labelledby="scrTitle">
+  <div class="dbody">
+    <h2 id="scrTitle">Your scrolls</h2>
+    <div class="slist" id="scrollList"></div>
+    <p class="hint" id="scrEmpty" hidden>No scrolls yet.</p>
+    <div class="row">
+      <button type="button" class="btn ghost" id="btnDelScroll">Delete Open Scroll</button>
+      <button type="button" class="btn dark" id="scrClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="dlgAsk" aria-labelledby="askTitle">
+  <div class="dbody">
+    <h2 id="askTitle"></h2>
+    <p id="askText"></p>
+    <div class="row">
+      <button type="button" class="btn ghost" id="askNo">Cancel</button>
+      <button type="button" class="btn primary" id="askYes">OK</button>
+    </div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="busy" id="busy" hidden><p id="busyText">Working…</p></div>
+
+<script>
+(function () {
+'use strict';
+
+var VERSION = 'v1.7';
+var LIMIT = 15, WARN_AT = 12;                 // pictures per scroll
+var MAX_SIDE = 1280, JPEG_STEPS = [0.78, 0.7, 0.62, 0.55, 0.48], MAX_BYTES = 200 * 1024;   // sharpest step that keeps a picture at or under 200 KB
+var COMPANY = 'Adriatic Restoration Corp.';
+var START_LAST = 183;                         // this copy starts fresh: with no saved count, the first picture is Pic.# 184
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function rand() { return Math.random().toString(36).slice(2, 8); }
+function pad(n) { return String(n).padStart(2, '0'); }
+var ls = {
+  get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+
+/* ---------- what the app knows right now ---------- */
+var S = {
+  scrolls: new Map(),               // sid -> {sid, address, ts, first, part}
+  photos: new Map(),                // pid -> {pid, scroll, num, note, w, h, bytes, ts}   (every scroll)
+  blobs: new Map(), urls: new Map(),// picture files, open scroll only
+  unsaved: new Set(),               // pictures the phone would not save
+  took: new Map(),                  // pid -> how long shrinking and stamping took (this visit only)
+  current: null,
+  counter: START_LAST,
+  volatile: false                   // true when the phone is not saving
+};
+var cardEls = new Map();
+var dirty = new Set(), noteTimers = new Map(), noteBusy = new Set();
+
+/* ---------- phone storage (IndexedDB). Nothing leaves the phone. ---------- */
+var idb = null;
+function idbOpen() {
+  return new Promise(function (res) {
+    try {
+      var r = indexedDB.open('aps-phone', 1);
+      r.onupgradeneeded = function () {
+        var d = r.result;
+        [['scrolls', 'sid'], ['photos', 'pid'], ['blobs', 'pid'], ['meta', 'k']].forEach(function (x) {
+          if (!d.objectStoreNames.contains(x[0])) d.createObjectStore(x[0], { keyPath: x[1] });
+        });
+      };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { res(null); };
+      r.onblocked = function () { res(null); };
+    } catch (e) { res(null); }
+  });
+}
+function idbAll(store) {
+  return new Promise(function (res) {
+    if (!idb) return res([]);
+    try {
+      var q = idb.transaction(store).objectStore(store).getAll();
+      q.onsuccess = function () { res(q.result || []); };
+      q.onerror = function () { res([]); };
+    } catch (e) { res([]); }
+  });
+}
+function idbGet(store, key) {
+  return new Promise(function (res) {
+    if (!idb) return res(null);
+    try {
+      var q = idb.transaction(store).objectStore(store).get(key);
+      q.onsuccess = function () { res(q.result || null); };
+      q.onerror = function () { res(null); };
+    } catch (e) { res(null); }
+  });
+}
+function idbWrite(steps) {          // steps: [store, 'put' | 'delete', value or key]. All of them, or none.
+  return new Promise(function (res) {
+    if (!idb) return res(false);
+    try {
+      var names = [];
+      steps.forEach(function (s) { if (names.indexOf(s[0]) < 0) names.push(s[0]); });
+      var t = idb.transaction(names, 'readwrite');
+      steps.forEach(function (s) { var os = t.objectStore(s[0]); if (s[1] === 'put') os.put(s[2]); else os.delete(s[2]); });
+      t.oncomplete = function () { res(true); };
+      t.onerror = function () { res(false); };
+      t.onabort = function () { res(false); };
+    } catch (e) { res(false); }
+  });
+}
+
+/* ---------- small helpers ---------- */
+var toastTimer = null;
+function toast(msg, ms) {
+  var t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, ms || 4500);
+}
+function busy(text) { $('busy').hidden = !text; if (text) $('busyText').textContent = text; }
+function openDialog(d) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+function closeDialog(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+var askResolve = null;
+function ask(title, text, okLabel, opts) {
+  opts = opts || {};
+  $('askTitle').textContent = title; $('askText').textContent = text;
+  $('askYes').textContent = okLabel || 'OK';
+  $('askYes').className = 'btn ' + (opts.danger ? 'danger' : 'primary');
+  $('askNo').hidden = !!opts.infoOnly;
+  openDialog($('dlgAsk'));
+  return new Promise(function (res) { askResolve = res; });
+}
+function askDone(v) { closeDialog($('dlgAsk')); if (askResolve) { var r = askResolve; askResolve = null; r(v); } }
+function fmtTime(ts, dayOf) {
+  try {
+    var d = new Date(ts);
+    if (dayOf && new Date(dayOf).toDateString() === d.toDateString()) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  } catch (e) { return ''; }
+}
+function fmtDate(ts) {
+  try { return new Date(ts).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); } catch (e) { return ''; }
+}
+function fmtSize(b) { return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+function grow(ta) { if (!ta.scrollHeight) return; if (ta.scrollHeight > ta.clientHeight) ta.style.height = (ta.scrollHeight + (ta.offsetHeight - ta.clientHeight)) + 'px'; }   // only ever grows, so the page does not jump
+
+/* ---------- scrolls ---------- */
+function curScroll() { return S.current ? (S.scrolls.get(S.current) || null) : null; }
+function scrollLabel(s) { return s.address + ((s.part || 1) > 1 ? ' — Part ' + s.part : ''); }
+function photosOf(sid) {
+  var out = [];
+  S.photos.forEach(function (p) { if (p.scroll === sid) out.push(p); });
+  return out.sort(function (a, b) { return (a.num - b.num) || ((a.ts || 0) - (b.ts || 0)); });
+}
+function pickCurrent() {
+  if (S.current && S.scrolls.has(S.current)) return;
+  var want = ls.get('aps.current');
+  if (want && S.scrolls.has(want)) { setCurrent(want); return; }
+  var list = Array.from(S.scrolls.values()).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  setCurrent(list.length ? list[0].sid : null);
+}
+function setCurrent(sid) {
+  flushAllNotes(); talkStop();
+  S.current = sid || null;
+  ls.set('aps.current', sid || '');
+  cardEls.forEach(function (c) { c.remove(); }); cardEls.clear();
+  S.urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
+  S.urls.clear(); S.blobs.clear();
+  renderAll();
+  window.scrollTo(0, 0);
+  loadBlobs(S.current);
+}
+async function loadBlobs(sid) {
+  if (!sid) return;
+  var list = photosOf(sid);
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (S.current !== sid) return;
+    if (S.blobs.has(p.pid)) continue;
+    var r = await idbGet('blobs', p.pid);
+    if (S.current !== sid) return;
+    var c = cardEls.get(p.pid);
+    if (r && r.blob) { S.blobs.set(p.pid, r.blob); if (c) updateCard(c, p); }
+    else if (c) c.querySelector('.shot').classList.add('broken');
+  }
+}
+async function createScroll(address, first, part) {
+  var sid = 's' + Date.now().toString(36) + rand();
+  var s = { sid: sid, address: address, ts: Date.now(), first: first, part: part || 1 };
+  if (first - 1 !== S.counter) setCounter(first - 1, true);     // a number typed on New Scroll wins
+  S.scrolls.set(sid, s);
+  setCurrent(sid);
+  var ok = await idbWrite([['scrolls', 'put', s]]);
+  if (!ok) { S.volatile = true; renderStatus(); }
+}
+
+/* ---------- running picture number ---------- */
+function setCounter(n, force) {
+  n = Math.floor(Number(n));
+  if (!isFinite(n) || n < 0) return;
+  if (!force && n <= S.counter) return;
+  S.counter = n;
+  ls.set('aps.counter', String(n));
+  idbWrite([['meta', 'put', { k: 'counter', n: n }]]);
+  renderBar();
+}
+
+/* ---------- stamp + shrink ---------- */
+function loadImage(file) {
+  return new Promise(function (res, rej) {
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function () { res({ img: im, done: function () { URL.revokeObjectURL(u); } }); };
+    im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('decode')); };
+    im.src = u;
+  });
+}
+function drawStamp(ctx, W, H, lines) {       // 3 lines, bottom right, right-justified, yellow letters with a skinny black border
+  var size = Math.max(24, Math.floor(Math.min(W, H) * 0.035));
+  var fontOf = function (px) { return 'bold ' + px + 'px "DejaVu Sans", Roboto, "Helvetica Neue", Arial, sans-serif'; };
+  var margin = Math.floor(size * 0.8);
+  ctx.font = fontOf(size);
+  var widest = 0;
+  lines.forEach(function (t) { widest = Math.max(widest, ctx.measureText(t).width); });
+  var room = W - margin * 2;
+  if (widest > room) { size = Math.max(14, Math.floor(size * room / widest)); margin = Math.floor(size * 0.8); }
+  var lineH = Math.floor(size * 1.25), stroke = Math.max(1, Math.floor(size / 18));
+  ctx.font = fontOf(size);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+  ctx.lineWidth = stroke * 2; ctx.strokeStyle = '#000'; ctx.fillStyle = 'rgb(255,230,0)';
+  var y = H - margin - lineH * lines.length;
+  lines.forEach(function (t) {
+    ctx.strokeText(t, W - margin, y);
+    ctx.fillText(t, W - margin, y);
+    y += lineH;
+  });
+}
+function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+function jpegBlob(c, q) {                     // made right away, no waiting in line
+  var url = c.toDataURL('image/jpeg', q), bin = atob(url.slice(url.indexOf(',') + 1)), n = bin.length, u8 = new Uint8Array(n);
+  for (var j = 0; j < n; j++) u8[j] = bin.charCodeAt(j);
+  return new Blob([u8], { type: 'image/jpeg' });
+}
+function jpegUnderLimit(c) {                  // the sharpest of the 5 steps that fits under 200 KB, found in 4 tries at most
+  var ok = function (b) { return b.size <= MAX_BYTES; };
+  var b0 = jpegBlob(c, JPEG_STEPS[0]); if (ok(b0)) return b0;
+  var b2 = jpegBlob(c, JPEG_STEPS[2]);
+  if (ok(b2)) { var b1 = jpegBlob(c, JPEG_STEPS[1]); return ok(b1) ? b1 : b2; }
+  var b3 = jpegBlob(c, JPEG_STEPS[3]); if (ok(b3)) return b3;
+  return jpegBlob(c, JPEG_STEPS[4]);
+}
+async function stampAndShrink(file, num, address) {
+  // v1.7: the picture is opened already shrunk (the browser reads a camera picture at reduced size when it is drawn small),
+  // so the full-size camera picture is never unpacked. Much less work for the phone than v1.6.
+  var T = {}, t = now();
+  var src = await loadImage(file);            // reads the size only
+  var w = src.img.naturalWidth, h = src.img.naturalHeight;
+  if (!w || !h) { src.done(); throw new Error('empty'); }
+  var k = Math.min(1, MAX_SIDE / Math.max(w, h));
+  var W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+  T.open = now() - t; t = now();
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var ctx = c.getContext('2d', { willReadFrequently: true }) || c.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  try { ctx.drawImage(src.img, 0, 0, W, H); }
+  catch (e) {                                 // backup: the v1.6 way
+    var bm = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    ctx.drawImage(bm, 0, 0, W, H); if (bm.close) bm.close();
+  }
+  src.done();
+  T.shrink = now() - t; t = now();
+  drawStamp(ctx, W, H, ['Pic.# ' + pad(num), address, COMPANY]);
+  var blob = jpegUnderLimit(c);
+  T.stamp = now() - t;
+  c.width = c.height = 1;
+  return { blob: blob, w: W, h: H, T: T };
+}
+function tookText(T) {                        // how long the picture took. If it is slow, show where the time went.
+  var sec = function (ms) { return (Math.round(ms / 100) / 10).toFixed(1); };
+  var total = T.wait + T.open + T.shrink + T.stamp + T.save;      // wait = back on this page, but the camera had not handed over the picture yet
+  return sec(total) + ' s' + (total >= 3000 ? ' (wait ' + sec(T.wait) + ', open ' + sec(T.open) + ', shrink ' + sec(T.shrink) + ', stamp ' + sec(T.stamp) + ', save ' + sec(T.save) + ')' : '');
+}
+
+/* ---------- adding pictures ---------- */
+var addChain = Promise.resolve();
+function queueAdd(files, wait) { addChain = addChain.then(function () { return addFiles(files, wait); }).catch(function () { busy(''); }); }
+async function addFiles(files, wait) {
+  var s = curScroll();
+  if (!s || !files.length) return;
+  files = files.filter(function (f) { return /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || ''); });
+  if (!files.length) { toast('That file is not a picture.'); return; }
+  var room = LIMIT - photosOf(s.sid).length;
+  if (room <= 0) { renderBar(); toast('This scroll is full. Start the next part.'); return; }
+  files.sort(function (a, b) { return (a.lastModified || 0) - (b.lastModified || 0); });
+  var take = files.slice(0, room), lastPid = null, bad = 0, notKept = 0;
+  for (var i = 0; i < take.length; i++) {
+    busy(take.length > 1 ? 'Adding picture ' + (i + 1) + ' of ' + take.length + '…' : 'Shrinking and stamping…');
+    var num = S.counter + 1;
+    try {
+      var out = await stampAndShrink(take[i], num, s.address);
+      var pid = 'p' + String(num).padStart(5, '0') + '-' + rand();
+      var fromCam = take.length === 1 && Math.abs(Date.now() - (take[i].lastModified || 0)) < 120000;
+      var rec = { pid: pid, scroll: s.sid, num: num, note: '', w: out.w, h: out.h, bytes: out.blob.size,
+                  ts: fromCam ? Date.now() : (take[i].lastModified || Date.now()) };
+      setCounter(num);
+      S.photos.set(pid, rec); S.blobs.set(pid, out.blob);
+      var ts = now();
+      var kept = await idbWrite([['photos', 'put', rec], ['blobs', 'put', { pid: pid, blob: out.blob }]]);
+      if (!kept) { S.unsaved.add(pid); notKept++; }
+      out.T.save = now() - ts; out.T.wait = (i === 0 && wait > 0) ? wait : 0; S.took.set(pid, tookText(out.T));
+      lastPid = pid;
+      renderPhotos();
+    } catch (e) { bad++; }
+  }
+  busy('');
+  renderStatus();
+  if (notKept) toast('The phone could not save that picture. Send the PDF before you close this page.', 9000);
+  else if (bad) toast(bad === 1 ? 'One picture could not be read. Try it again.' : bad + ' pictures could not be read.');
+  else if (files.length > take.length) toast('Added ' + take.length + '. This scroll is now full at ' + LIMIT + ' pictures.', 7000);
+  var c = lastPid && cardEls.get(lastPid);
+  if (c) {                                   // jump to the text box of the new picture
+    var body = c.querySelector('.cbody');
+    setTimeout(function () { try { body.scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch (e) { body.scrollIntoView(false); } }, 80);
+  }
+}
+
+/* ---------- notes ---------- */
+function onNoteInput(pid, text) {
+  var p = S.photos.get(pid); if (!p) return;
+  p.note = text; dirty.add(pid);
+  clearTimeout(noteTimers.get(pid));
+  noteTimers.set(pid, setTimeout(function () { saveNote(pid); }, 500));
+  noteState(pid);
+}
+function flushNote(pid) { if (dirty.has(pid)) saveNote(pid); }
+function flushAllNotes() { Array.from(dirty).forEach(flushNote); }
+async function saveNote(pid) {
+  clearTimeout(noteTimers.get(pid)); noteTimers.delete(pid);
+  var p = S.photos.get(pid);
+  if (!p) { dirty.delete(pid); return; }
+  if (!dirty.has(pid)) return;
+  if (!idb) { dirty.delete(pid); noteState(pid); return; }
+  if (noteBusy.has(pid)) { noteTimers.set(pid, setTimeout(function () { saveNote(pid); }, 150)); return; }
+  var text = p.note, steps = [['photos', 'put', p]];
+  if (S.unsaved.has(pid) && S.blobs.has(pid)) steps.push(['blobs', 'put', { pid: pid, blob: S.blobs.get(pid) }]);
+  noteBusy.add(pid); noteState(pid);
+  var ok = await idbWrite(steps);
+  noteBusy.delete(pid);
+  if (!S.photos.has(pid)) { dirty.delete(pid); return; }
+  if (ok) {
+    S.unsaved.delete(pid);
+    if (p.note === text) dirty.delete(pid);
+    else noteTimers.set(pid, setTimeout(function () { saveNote(pid); }, 50));
+  } else {
+    S.volatile = true; renderStatus();
+    noteTimers.set(pid, setTimeout(function () { saveNote(pid); }, 8000));
+  }
+  noteState(pid);
+  var c = cardEls.get(pid); if (c) updateCard(c, p);
+}
+function noteState(pid) {
+  var c = cardEls.get(pid); if (!c) return;
+  c.querySelector('.nstate').textContent = (noteBusy.has(pid) || dirty.has(pid)) ? 'Saving note…' : (c.querySelector('textarea').value ? 'Note saved' : '');
+}
+
+/* ---------- remove ---------- */
+function forget(pid) {
+  S.photos.delete(pid); S.unsaved.delete(pid); S.blobs.delete(pid); S.took.delete(pid);
+  if (S.urls.has(pid)) { try { URL.revokeObjectURL(S.urls.get(pid)); } catch (e) {} S.urls.delete(pid); }
+  dirty.delete(pid); clearTimeout(noteTimers.get(pid)); noteTimers.delete(pid);
+  var c = cardEls.get(pid); if (c) { c.remove(); cardEls.delete(pid); }
+}
+async function onRemove(pid) {
+  var p = S.photos.get(pid); if (!p) return;
+  var yes = await ask('Remove Pic.# ' + pad(p.num) + '?', 'The picture and its note will be erased for good. The number ' + p.num + ' will not be used again.', 'Remove', { danger: true });
+  if (!yes) return;
+  if (talk && talk.pid === pid) talkStop();
+  var ok = await idbWrite([['photos', 'delete', pid], ['blobs', 'delete', pid]]);
+  if (!ok && idb) { toast('Could not remove it. Try again.'); return; }
+  forget(pid);
+  renderAll();
+}
+async function deleteScroll() {
+  var s = curScroll(); if (!s) return;
+  var list = photosOf(s.sid);
+  closeDialog($('dlgScrolls'));
+  var yes = await ask('Delete this scroll?', scrollLabel(s) + ' and its ' + list.length + (list.length === 1 ? ' picture' : ' pictures') + ' will be erased from this phone for good.', 'Delete Scroll', { danger: true });
+  if (!yes) return;
+  talkStop();
+  var steps = [['scrolls', 'delete', s.sid]];
+  list.forEach(function (p) { steps.push(['photos', 'delete', p.pid], ['blobs', 'delete', p.pid]); });
+  var ok = await idbWrite(steps);
+  if (!ok && idb) { toast('Could not delete it. Try again.'); return; }
+  list.forEach(function (p) { forget(p.pid); });
+  S.scrolls.delete(s.sid);
+  S.current = null; ls.set('aps.current', '');
+  pickCurrent();
+  renderAll();
+}
+
+/* ---------- cards ---------- */
+var MIC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+function makeCard(p) {
+  var pid = p.pid, n = pad(p.num);
+  var a = el('article', 'card'); a.dataset.pid = pid;
+  var top = el('div', 'ctop');
+  var rm = el('button', 'link', 'Remove'); rm.type = 'button';
+  rm.addEventListener('click', function () { onRemove(pid); });
+  top.append(el('span', 'tag pic', 'Pic.# ' + n), el('span', 'time', fmtTime(p.ts, (curScroll() || {}).ts)), el('span', 'state'), rm);
+  var shot = el('div', 'shot');
+  var img = el('img'); img.alt = 'Picture ' + p.num; img.decoding = 'async';
+  if (p.w && p.h) { img.width = p.w; img.height = p.h; }
+  img.addEventListener('error', function () { if (img.getAttribute('src')) shot.classList.add('broken'); });
+  img.addEventListener('load', function () { shot.classList.remove('broken'); });
+  shot.append(img, el('p', 'miss', 'This picture is missing from the phone.'));
+  var body = el('div', 'cbody');
+  var tt = el('div', 'ttop');
+  var lab = el('label', 'tag txt', 'Text ' + n); lab.htmlFor = 'note-' + pid;
+  tt.append(lab, el('span', 'nstate'), el('span', 'size'));
+  var ta = el('textarea'); ta.id = 'note-' + pid; ta.rows = 3; ta.placeholder = 'Notes for Pic.# ' + n; ta.value = p.note || '';
+  ta.addEventListener('input', function () { talkTyped(pid); grow(ta); onNoteInput(pid, ta.value); });
+  ta.addEventListener('blur', function () { flushNote(pid); });
+  var hint = el('p', 'kbhint', 'Tap the box, then tap the microphone on your keyboard to talk.');
+  var acts = el('div', 'acts');
+  var mic = el('button', 'btn dark mic'); mic.type = 'button'; mic.innerHTML = MIC_SVG;
+  mic.append(el('span', 'miclabel', 'Talk — Text ' + n));
+  mic.addEventListener('click', function () { onTalk(pid); });
+  var one = el('button', 'btn ghost one', 'Send PDF — Pic.# ' + n + ' Only'); one.type = 'button';
+  one.addEventListener('click', function () { onSendOne(pid); });
+  acts.append(mic, one);
+  body.append(tt, ta, hint, acts);
+  a.append(top, shot, body);
+  return a;
+}
+function updateCard(c, p) {
+  var st = c.querySelector('.state'), lost = S.unsaved.has(p.pid) || !idb;
+  st.textContent = lost ? 'Not saved' : 'Saved'; st.dataset.kind = lost ? 'bad' : 'ok';
+  c.querySelector('.size').textContent = (p.bytes ? fmtSize(p.bytes) : '') + (S.took.has(p.pid) ? ' · ' + S.took.get(p.pid) : '');
+  var img = c.querySelector('img'), b = S.blobs.get(p.pid);
+  if (b) {
+    if (!S.urls.has(p.pid)) S.urls.set(p.pid, URL.createObjectURL(b));
+    var want = S.urls.get(p.pid);
+    if (img.dataset.want !== want) { img.dataset.want = want; img.src = want; }
+  }
+  var ta = c.querySelector('textarea');
+  if (!dirty.has(p.pid) && document.activeElement !== ta && ta.value !== (p.note || '')) ta.value = p.note || '';
+  grow(ta);
+  noteState(p.pid);
+}
+function renderPhotos() {
+  var host = $('cards'), list = photosOf(S.current), seen = new Set(), prev = null;
+  list.forEach(function (p) {
+    seen.add(p.pid);
+    var c = cardEls.get(p.pid);
+    if (!c) { c = makeCard(p); cardEls.set(p.pid, c); }
+    var want = prev ? prev.nextSibling : host.firstChild;
+    if (c !== want) host.insertBefore(c, want);
+    updateCard(c, p);
+    prev = c;
+  });
+  cardEls.forEach(function (c, pid) { if (!seen.has(pid)) { c.remove(); cardEls.delete(pid); } });
+  renderBar(); micButtons();
+}
+function renderBar() {
+  var s = curScroll(), list = s ? photosOf(s.sid) : [], n = list.length;
+  var cnt = $('count');
+  cnt.textContent = s ? n + ' of ' + LIMIT : 'No scroll open';
+  cnt.title = s ? n + ' of ' + LIMIT + ' pictures in this scroll' : '';
+  cnt.dataset.level = n >= LIMIT ? 'full' : (n >= WARN_AT ? 'warn' : '');
+  var can = !!s && n < LIMIT;
+  $('inCam').disabled = !can; $('inGal').disabled = !can;
+  $('lblCam').classList.toggle('off', !can); $('lblGal').classList.toggle('off', !can);
+  $('takeText').textContent = !s ? 'Start a scroll first' : (n >= LIMIT ? 'Scroll is full' : 'Take Photo #' + (S.counter + 1));
+  $('btnSendAll').disabled = !(s && n > 0);
+  $('full').hidden = !(s && n >= LIMIT);
+  $('left').hidden = !(s && n >= WARN_AT && n < LIMIT);
+  if (s && n >= WARN_AT && n < LIMIT) $('left').textContent = (LIMIT - n) + (LIMIT - n === 1 ? ' picture' : ' pictures') + ' left in this scroll.';
+  $('none').hidden = !(s && n === 0);
+  if (s) {
+    $('btnPart').textContent = 'Start Part ' + ((s.part || 1) + 1) + ' — Same Address';
+    var meta = fmtDate(s.ts);
+    if (n) meta += ' · Pic.# ' + pad(list[0].num) + (n > 1 ? ' to ' + pad(list[n - 1].num) : '');
+    $('jobMeta').textContent = meta;
+  }
+}
+function renderStatus() {
+  var st = $('status');
+  if (S.volatile || S.unsaved.size || !idb) { st.textContent = 'This phone is not saving pictures. Send the PDF before you close this page.'; st.dataset.kind = 'bad'; }
+  else { st.textContent = 'Pictures are saved on this phone only.'; st.dataset.kind = 'ok'; }
+}
+function renderAll() {
+  var s = curScroll();
+  $('start').hidden = !!s; $('job').hidden = !s;
+  if (s) $('jobAddr').textContent = scrollLabel(s);
+  renderPhotos(); renderStatus();
+}
+
+/* ---------- Talk button: Chrome's own voice typing ---------- */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var talk = null;                    // {rec, pid, base, state, err, heard, next}
+function capFirst(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+function joinNote(base, t) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  if (!t) return base;
+  if (!base.trim()) return capFirst(t);
+  if (/[.!?]\s*$/.test(base)) t = capFirst(t);
+  return base + (/\s$/.test(base) ? '' : ' ') + t;
+}
+function heardText(results) {       // some phones repeat the same words as they grow. Keep only the longest copy.
+  var finals = [], interim = '';
+  for (var i = 0; i < results.length; i++) {
+    var t = String((results[i][0] && results[i][0].transcript) || '').replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    if (results[i].isFinal) {
+      var last = finals.length ? finals[finals.length - 1] : null;
+      if (last != null && t.toLowerCase().indexOf(last.toLowerCase()) === 0) finals[finals.length - 1] = t;
+      else finals.push(t);
+    } else interim += (interim ? ' ' : '') + t;
+  }
+  var all = finals.join(' ');
+  if (interim && all.toLowerCase().indexOf(interim.toLowerCase()) !== 0) all += (all ? ' ' : '') + interim;
+  return all;
+}
+function onTalk(pid) {
+  if (!SR) return;
+  if (talk) {
+    var same = talk.pid === pid;
+    if (!same) talk.next = pid;     // the mic is on another picture: finish there, then start here
+    talkStop();
+    return;
+  }
+  talkStart(pid);
+}
+function talkStart(pid) {
+  var c = cardEls.get(pid); if (!c) return;
+  var ta = c.querySelector('textarea'), r;
+  try { r = new SR(); } catch (e) { talkTrouble('Voice typing is not working here. Tap the text box and use the microphone on your keyboard.'); return; }
+  var ses = { rec: r, pid: pid, base: ta.value, state: 'starting', err: '', heard: false, next: null, watch: null };
+  talk = ses;
+  r.lang = 'en-US'; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1;
+  r.onstart = function () { if (talk === ses && ses.state === 'starting') { ses.state = 'listening'; micButtons(); } };
+  r.onresult = function (e) {
+    if (ses.done) return;
+    var c2 = cardEls.get(ses.pid); if (!c2) return;
+    var t = heardText(e.results); if (!t) return;
+    ses.heard = true;
+    if (ses.state === 'starting') { ses.state = 'listening'; micButtons(); }
+    var box = c2.querySelector('textarea');
+    box.value = joinNote(ses.base, t);       // the words go straight into the box
+    grow(box);
+    onNoteInput(ses.pid, box.value);
+  };
+  r.onerror = function (e) { ses.err = (e && e.error) || 'error'; };
+  r.onend = function () { talkDone(ses); };
+  micButtons();                              // no time limit on starting: the first time, Chrome asks to allow the microphone
+  try { r.start(); } catch (e) { ses.err = 'start'; talkDone(ses); }
+}
+function talkStop() {
+  var ses = talk; if (!ses || ses.state === 'finishing') return;
+  ses.state = 'finishing'; micButtons();
+  try { ses.rec.stop(); } catch (e) {}
+  clearTimeout(ses.watch);
+  ses.watch = setTimeout(function () { try { ses.rec.abort(); } catch (e) {} talkDone(ses); }, 4000);   // never get stuck on Finishing
+}
+function talkTyped(pid) {           // typing in the box while the mic is on: the typing wins
+  if (talk && talk.pid === pid && !talk.done) { talk.done = true; talkStop(); }
+}
+function talkDone(ses) {
+  if (ses.ended) return;
+  ses.ended = true; ses.done = true;
+  clearTimeout(ses.watch);
+  if (talk === ses) talk = null;
+  flushNote(ses.pid);
+  var e = ses.err;
+  if (e === 'not-allowed' || e === 'service-not-allowed') talkTrouble('Chrome is not allowed to use the microphone. Tap the text box and use the microphone on your keyboard.');
+  else if (e === 'audio-capture') talkTrouble('No microphone was found. Tap the text box and use the microphone on your keyboard.');
+  else if (e === 'network') talkTrouble('Voice typing needs a signal here. Tap the text box and use the microphone on your keyboard.');
+  else if (e === 'no-speech' && !ses.heard) toast('I did not hear anything. Tap Talk and try again.');
+  else if (e && e !== 'aborted' && e !== 'no-speech' && !ses.heard) talkTrouble('The Talk button did not start. Tap the text box and use the microphone on your keyboard.');
+  micButtons();
+  if (ses.next && cardEls.has(ses.next)) talkStart(ses.next);
+}
+function talkTrouble(msg) { document.body.classList.add('talk-trouble'); toast(msg, 9000); }
+function micButtons() {
+  cardEls.forEach(function (c, pid) {
+    var b = c.querySelector('.mic'), lab = b.querySelector('.miclabel'), n = c.querySelector('.tag.pic').textContent.replace('Pic.# ', '');
+    var mine = !!talk && talk.pid === pid, st = mine ? talk.state : '';
+    b.classList.toggle('live', st === 'listening');
+    c.classList.toggle('hearing', st === 'listening');
+    lab.textContent = st === 'listening' ? 'Listening… Tap to Stop' : (st === 'finishing' ? 'Finishing…' : (st === 'starting' ? 'Starting…' : 'Talk — Text ' + n));
+  });
+}
+
+/* ---------- PDF: written right here on the phone, no outside tool ---------- */
+var W_REG = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
+var W_BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];   // letter widths, Helvetica and Helvetica Bold, characters 32 to 255
+var PW = 612, PH = 792, PM = 42, PCW = PW - 2 * PM, PFOOT = PH - 36;     // letter page, points
+function pdfText(s) {               // keep to the letters a plain PDF font has
+  return String(s || '').replace(/[‘’‚′]/g, "'").replace(/[“”„″]/g, '"')
+    .replace(/[–—−]/g, '-').replace(/…/g, '...').replace(/[  -​ \t]/g, ' ')
+    .replace(/[^\x0A\x0D\x20-\x7E¡-ÿ]/g, '');
+}
+function textW(s, size, bold) {
+  var t = bold ? W_BOLD : W_REG, w = 0;
+  for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); w += (c >= 32 && c <= 255) ? t[c - 32] : 556; }
+  return w * size / 1000;
+}
+function wrapText(s, size, bold, maxW) {
+  var out = [];
+  String(s).split(/\r\n|\r|\n/).forEach(function (para) {
+    var words = para.split(' ').filter(Boolean), line = '';
+    if (!words.length) { out.push(''); return; }
+    words.forEach(function (w) {
+      var tryLine = line ? line + ' ' + w : w;
+      if (textW(tryLine, size, bold) <= maxW) { line = tryLine; return; }
+      if (line) { out.push(line); line = ''; }
+      while (textW(w, size, bold) > maxW) {          // one very long word: cut it
+        var k = 1;
+        while (k < w.length && textW(w.slice(0, k + 1), size, bold) <= maxW) k++;
+        out.push(w.slice(0, k)); w = w.slice(k);
+      }
+      line = w;
+    });
+    if (line) out.push(line);
+  });
+  while (out.length && !out[out.length - 1]) out.pop();
+  return out;
+}
+function num(n) { return String(Math.round(n * 100) / 100); }
+function pdfEsc(s) {
+  var o = '';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    if (c === 40 || c === 41 || c === 92) o += '\\' + s.charAt(i);
+    else if (c < 32 || c > 126) o += '\\' + ('000' + (c & 255).toString(8)).slice(-3);
+    else o += s.charAt(i);
+  }
+  return o;
+}
+function jpegInfo(u8) {             // width, height and color count, read from the picture file itself
+  if (!u8 || u8.length < 12 || u8[0] !== 0xFF || u8[1] !== 0xD8) return null;
+  var i = 2;
+  while (i + 9 < u8.length) {
+    if (u8[i] !== 0xFF) { i++; continue; }
+    var m = u8[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if ((m >= 0xD0 && m <= 0xD9) || m === 0x01) { i += 2; continue; }
+    var len = (u8[i + 2] << 8) | u8[i + 3];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+      return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8], comps: u8[i + 9] };
+    }
+    if (len < 2) return null;
+    i += 2 + len;
+  }
+  return null;
+}
+function PdfDoc() { this.pages = []; this.images = []; this.addPage(); }
+PdfDoc.prototype.addPage = function () { this.cur = { ops: [], imgs: [] }; this.pages.push(this.cur); };
+PdfDoc.prototype.text = function (s, x, y, size, bold, gray, right) {
+  if (!s) return;
+  if (right) x -= textW(s, size, bold);
+  this.cur.ops.push('BT /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + num(gray / 255) + ' g ' + num(x) + ' ' + num(PH - y) + ' Td (' + pdfEsc(s) + ') Tj ET');
+};
+PdfDoc.prototype.rule = function (x1, x2, y) { this.cur.ops.push('q 0.667 G 0.8 w ' + num(x1) + ' ' + num(PH - y) + ' m ' + num(x2) + ' ' + num(PH - y) + ' l S Q'); };
+PdfDoc.prototype.box = function (x, y, w, h) { this.cur.ops.push('q 0.59 G 0.8 w ' + num(x) + ' ' + num(PH - y - h) + ' ' + num(w) + ' ' + num(h) + ' re S Q'); };
+PdfDoc.prototype.image = function (im, x, y, w, h) {
+  var k = this.images.indexOf(im);
+  if (k < 0) { k = this.images.length; this.images.push(im); }
+  if (this.cur.imgs.indexOf(k) < 0) this.cur.imgs.push(k);
+  this.cur.ops.push('q ' + num(w) + ' 0 0 ' + num(h) + ' ' + num(x) + ' ' + num(PH - y - h) + ' cm /Im' + k + ' Do Q');
+};
+PdfDoc.prototype.blob = function (title) {
+  var parts = [], len = 0, offs = [], images = this.images, pages = this.pages;
+  function put(x) {
+    if (typeof x === 'string') { var b = new Uint8Array(x.length); for (var i = 0; i < x.length; i++) b[i] = x.charCodeAt(i) & 255; x = b; }
+    parts.push(x); len += x.length;
+  }
+  function obj(n, dict, stream) {
+    offs[n] = len;
+    put(n + ' 0 obj\n' + dict + '\n');
+    if (stream != null) { put('stream\n'); put(stream); put('\nendstream\n'); }
+    put('endobj\n');
+  }
+  var nImg = images.length, nPg = pages.length, total = 5 + nImg + nPg * 2;
+  var imgNo = function (k) { return 6 + k; }, conNo = function (i) { return 6 + nImg + i * 2; }, pgNo = function (i) { return 7 + nImg + i * 2; };
+  var d = new Date(), z = function (v) { return ('0' + v).slice(-2); };
+  var when = d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds());
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Count ' + nPg + ' /Kids [' + pages.map(function (p, i) { return pgNo(i) + ' 0 R'; }).join(' ') + '] >>');
+  obj(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  obj(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  obj(5, '<< /Title (' + pdfEsc(title) + ') /Producer (Adriatic Photo Scroll) /CreationDate (D:' + when + ') >>');
+  images.forEach(function (im, k) {
+    obj(imgNo(k), '<< /Type /XObject /Subtype /Image /Width ' + im.w + ' /Height ' + im.h + ' /ColorSpace /' + (im.comps === 1 ? 'DeviceGray' : 'DeviceRGB') + ' /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.bytes.length + ' >>', im.bytes);
+  });
+  pages.forEach(function (pg, i) {
+    var body = pg.ops.join('\n');
+    obj(conNo(i), '<< /Length ' + body.length + ' >>', body);
+    var xo = pg.imgs.map(function (k) { return '/Im' + k + ' ' + imgNo(k) + ' 0 R'; }).join(' ');
+    obj(pgNo(i), '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW + ' ' + PH + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>' + (xo ? ' /XObject << ' + xo + ' >>' : '') + ' >> /Contents ' + conNo(i) + ' 0 R >>');
+  });
+  var at = len, x = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+  for (var n = 1; n <= total; n++) x += ('0000000000' + offs[n]).slice(-10) + ' 00000 n \n';
+  put(x + 'trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R /Info 5 0 R >>\nstartxref\n' + at + '\n%%EOF\n');
+  return new Blob(parts, { type: 'application/pdf' });
+};
+function blobBytes(b) {
+  if (b.arrayBuffer) return b.arrayBuffer().then(function (a) { return new Uint8Array(a); });
+  return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(new Uint8Array(r.result)); }; r.onerror = function () { rej(r.error); }; r.readAsArrayBuffer(b); });
+}
+async function photoImage(p) {
+  var b = S.blobs.get(p.pid);
+  if (!b) { var r = await idbGet('blobs', p.pid); b = r && r.blob; }
+  if (!b) return null;
+  try {
+    var bytes = await blobBytes(b), info = jpegInfo(bytes);
+    if (!info || !info.w || !info.h || (info.comps !== 1 && info.comps !== 3)) return null;
+    return { bytes: bytes, w: info.w, h: info.h, comps: info.comps };
+  } catch (e) { return null; }
+}
+function noteNow(p) { var c = cardEls.get(p.pid), ta = c && c.querySelector('textarea'); return ta ? ta.value : (p.note || ''); }
+async function buildPdf(list, s, single) {
+  var doc = new PdfDoc(), M = PM, y = M, missing = 0;
+  var addr = pdfText(scrollLabel(s));
+  doc.text(COMPANY, M, y + 8, 11, true, 95);
+  var al = wrapText(addr, 20, true, PCW);
+  al.forEach(function (t, i) { doc.text(t, M, y + 32 + i * 23, 20, true, 20); });
+  y += 32 + (al.length - 1) * 23;
+  var sub = single ? 'Pic.# ' + pad(list[0].num) : 'Pic.# ' + pad(list[0].num) + ' to ' + pad(list[list.length - 1].num) + '  ·  ' + list.length + ' pictures';
+  doc.text(sub + '  ·  ' + pdfText(fmtDate(s.ts)), M, y + 18, 11, false, 95); y += 28;
+  doc.rule(M, PW - M, y); y += 16;
+  var maxH = single ? 500 : 250;
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], im = await photoImage(p);
+    var w = im ? im.w : (p.w || 4), h = im ? im.h : (p.h || 3);
+    var k = Math.min(PCW / w, maxH / h), iw = w * k, ih = h * k;
+    var note = pdfText(noteNow(p)).trim();
+    var lines = note ? wrapText(note, 12, false, PCW) : [];
+    var need = ih + 18 + 15 + Math.min(lines.length, 2) * 15;
+    if (y + need > PFOOT && y > M + 1) { doc.addPage(); y = M; }
+    if (im) doc.image(im, M, y, iw, ih);
+    else { missing++; doc.box(M, y, iw, ih); doc.text('Picture not available', M + 12, y + 24, 12, false, 95); }
+    y += ih + 18;
+    doc.text('Pic.# ' + pad(p.num), M, y, 12, true, 20); y += 16;
+    for (var j = 0; j < lines.length; j++) {
+      if (y > PFOOT) { doc.addPage(); y = M + 10; }
+      doc.text(lines[j], M, y, 12, false, 20); y += 15;
+    }
+    y += 14;
+  }
+  var n = doc.pages.length, foot = wrapText(COMPANY + '  |  ' + addr, 10, false, PCW - 90)[0] || COMPANY;
+  doc.pages.forEach(function (pg, g) {
+    doc.cur = pg;
+    doc.text(foot, M, PH - 22, 10, false, 105);
+    doc.text('Page ' + (g + 1) + ' of ' + n, PW - M, PH - 22, 10, false, 105, true);
+  });
+  return { blob: doc.blob(addr), missing: missing };
+}
+
+/* ---------- Send PDF: the phone's own share menu ---------- */
+function fileSafe(s) { return String(s || '').replace(/[^A-Za-z0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Job'; }
+function saveToPhone(name, blob) {
+  try {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    toast('No share menu here. The PDF was saved to Downloads: ' + name, 9000);
+  } catch (e) { toast('The PDF could not be saved.'); }
+}
+async function sendFile(name, blob) {
+  var file = null, data = null, can = false;
+  try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) {}
+  if (file) {
+    data = { files: [file], title: name.replace(/\.pdf$/i, '') };
+    try { can = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { can = false; }
+  }
+  if (!can) { saveToPhone(name, blob); return; }
+  for (var attempt = 0; attempt < 2; attempt++) {
+    try { await navigator.share(data); toast('Done. Check that your email went out.', 6000); return; }
+    catch (e) {
+      var why = e && e.name;
+      if (why === 'AbortError') { toast('Not sent. Tap Send PDF to try again.'); return; }
+      if (why === 'NotAllowedError' && attempt === 0) {            // the phone wants a fresh tap
+        var yes = await ask('PDF is ready', name, 'Send Now');
+        if (!yes) return;
+        continue;
+      }
+      break;
+    }
+  }
+  saveToPhone(name, blob);
+}
+var pdfBusy = false;
+async function makePdf(list, single) {
+  var s = curScroll();
+  if (!s || !list.length || pdfBusy) return;
+  pdfBusy = true; busy('Building the PDF…');
+  flushAllNotes();
+  try {
+    var out = await buildPdf(list, s, single);
+    var name = fileSafe(scrollLabel(s)) + (single ? ' Pic ' + pad(list[0].num) : ' Pics ' + pad(list[0].num) + '-' + pad(list[list.length - 1].num)) + '.pdf';
+    busy('');
+    if (out.missing) toast(out.missing + (out.missing === 1 ? ' picture was' : ' pictures were') + ' missing and left blank.', 8000);
+    await sendFile(name, out.blob);
+  } catch (e) {
+    busy('');
+    toast('The PDF could not be made. Try again.', 7000);
+  }
+  pdfBusy = false;
+}
+function onSendOne(pid) { var p = S.photos.get(pid); if (p) makePdf([p], true); }
+function onSendAll() { makePdf(photosOf(S.current), false); }
+
+/* ---------- pop-ups ---------- */
+function openNew(prefill) {
+  $('inAddr').value = prefill || '';
+  $('inFirst').value = S.counter + 1;
+  $('firstHint').textContent = 'Your last picture was Pic.# ' + pad(S.counter) + '. Leave this alone to keep counting.';
+  $('newErr').hidden = true;
+  openDialog($('dlgNew'));
+  setTimeout(function () { try { $('inAddr').focus(); } catch (e) {} }, 50);
+}
+function submitNew(e) {
+  e.preventDefault();
+  var addr = $('inAddr').value.replace(/\s+/g, ' ').trim();
+  var first = Math.floor(Number($('inFirst').value));
+  var err = '';
+  if (!addr) err = 'Type the job street address.';
+  else if (!isFinite(first) || first < 1 || first > 99999) err = 'Type a first picture number, like ' + (S.counter + 1) + '.';
+  if (err) { $('newErr').textContent = err; $('newErr').hidden = false; return; }
+  closeDialog($('dlgNew'));
+  createScroll(addr, first, 1);
+}
+function fillScrollList() {
+  var host = $('scrollList'); host.textContent = '';
+  var list = Array.from(S.scrolls.values()).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  $('scrEmpty').hidden = list.length > 0;
+  $('btnDelScroll').disabled = !curScroll();
+  list.forEach(function (s) {
+    var b = el('button', 'sitem'); b.type = 'button';
+    if (s.sid === S.current) b.setAttribute('aria-current', 'true');
+    var ph = photosOf(s.sid), n = ph.length;
+    var line = fmtDate(s.ts) + ' · ' + (n ? 'Pic.# ' + pad(ph[0].num) + (n > 1 ? ' to ' + pad(ph[n - 1].num) : '') : 'no pictures') + (s.sid === S.current ? ' · open now' : '');
+    b.append(el('b', null, scrollLabel(s)), el('span', null, line));
+    b.addEventListener('click', function () { closeDialog($('dlgScrolls')); if (s.sid !== S.current) setCurrent(s.sid); });
+    host.append(b);
+  });
+}
+function startNextPart() {
+  var s = curScroll(); if (!s) return;
+  createScroll(s.address, S.counter + 1, (s.part || 1) + 1);
+}
+
+/* ---------- wire up ---------- */
+function labelKey(lbl, input) {
+  lbl.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !input.disabled) { e.preventDefault(); input.click(); } });
+}
+function bind() {
+  $('ver').textContent = VERSION;
+  if (SR) document.body.classList.add('has-talk');
+  $('btnStart').addEventListener('click', function () { openNew(''); });
+  $('btnNew').addEventListener('click', function () { openNew(''); });
+  $('newCancel').addEventListener('click', function () { closeDialog($('dlgNew')); });
+  $('frmNew').addEventListener('submit', submitNew);
+  $('btnScrolls').addEventListener('click', function () { fillScrollList(); openDialog($('dlgScrolls')); });
+  $('scrClose').addEventListener('click', function () { closeDialog($('dlgScrolls')); });
+  $('btnDelScroll').addEventListener('click', deleteScroll);
+  $('btnSendAll').addEventListener('click', onSendAll);
+  $('btnPart').addEventListener('click', startNextPart);
+  $('askYes').addEventListener('click', function () { askDone(true); });
+  $('askNo').addEventListener('click', function () { askDone(false); });
+  $('dlgAsk').addEventListener('cancel', function (e) { e.preventDefault(); askDone(false); });
+  var away = { on: false, backAt: 0 };                       // stopwatch: back from the camera, waiting for the picture
+  ['inCam', 'inGal'].forEach(function (id) {
+    $(id).addEventListener('click', function () { talkStop(); away.on = true; away.backAt = 0; });   // starting a new picture ends the talk on the old one
+    $(id).addEventListener('change', function (e) {
+      var f = Array.from(e.target.files || []); e.target.value = '';
+      var wait = (away.on && away.backAt) ? now() - away.backAt : 0; away.on = false;
+      if (f.length) queueAdd(f, wait);
+    });
+  });
+  labelKey($('lblCam'), $('inCam')); labelKey($('lblGal'), $('inGal'));
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') flushAllNotes();
+    else if (away.on && !away.backAt) away.backAt = now();
+  });
+  window.addEventListener('pagehide', flushAllNotes);
+}
+async function boot() {
+  bind();
+  idb = await idbOpen();
+  if (!idb) S.volatile = true;
+  (await idbAll('scrolls')).forEach(function (s) { if (s && s.sid) S.scrolls.set(s.sid, s); });
+  var top = 0;
+  (await idbAll('photos')).forEach(function (p) { if (p && p.pid) { S.photos.set(p.pid, p); top = Math.max(top, p.num || 0); } });
+  var a = parseInt(ls.get('aps.counter') || '', 10), m = await idbGet('meta', 'counter'), b = m ? Math.floor(Number(m.n)) : NaN;
+  var saved = Math.max(isFinite(a) && a >= 0 ? a : -1, isFinite(b) && b >= 0 ? b : -1);
+  S.counter = saved >= 0 ? saved : Math.max(START_LAST, top);
+  if (a !== S.counter) ls.set('aps.counter', String(S.counter));
+  if (b !== S.counter) idbWrite([['meta', 'put', { k: 'counter', n: S.counter }]]);
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}   // ask Chrome to keep the pictures
+  pickCurrent(); renderAll();
+}
+boot();
+})();
+</script>
+</body>
+</html>
