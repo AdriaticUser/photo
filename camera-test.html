@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Adriatic Camera Test</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:20px 16px 40px;background:#e9edf3;color:#0f1a30;font:400 20px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center}
+  h1{margin:0 0 4px;font-size:28px}
+  .ver{margin:0 0 20px;color:#566178;font-size:17px}
+  .take{display:flex;align-items:center;justify-content:center;width:100%;max-width:520px;margin:0 auto;min-height:96px;border-radius:14px;background:#f5a30a;color:#1b1300;font-size:30px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+  .take:active{filter:brightness(.92)}
+  .take:focus-visible{outline:4px solid #0f1a30;outline-offset:3px}
+  #cam{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  #msg{margin:20px auto 12px;max-width:520px;font-size:22px;font-weight:700;min-height:1.4em}
+  #msg.ok{color:#17794a}
+  #msg.bad{color:#b3261e}
+  #pic{display:block;max-width:100%;max-height:70vh;margin:0 auto;border-radius:10px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Adriatic Camera Test</h1>
+<p class="ver">Test page v1</p>
+
+<label class="take" for="cam" id="btn" role="button" tabindex="0">Take Photo</label>
+<input id="cam" type="file" accept="image/*" capture="environment">
+
+<p id="msg" role="status">Tap Take Photo. The camera should open.</p>
+<img id="pic" alt="The photo you just took" hidden>
+
+<script>
+(function () {
+  'use strict';
+  var cam = document.getElementById('cam');
+  var btn = document.getElementById('btn');
+  var msg = document.getElementById('msg');
+  var pic = document.getElementById('pic');
+  var url = null;
+
+  function say(text, kind) { msg.textContent = text; msg.className = kind || ''; }
+
+  btn.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cam.click(); }
+  });
+
+  cam.addEventListener('change', function () {
+    var f = cam.files && cam.files[0];
+    cam.value = '';
+    if (!f) { say('No picture came back. Tap Take Photo again.', 'bad'); return; }
+    if (url) { try { URL.revokeObjectURL(url); } catch (e) {} }
+    url = URL.createObjectURL(f);
+    pic.src = url;
+    pic.hidden = false;
+    var fresh = Math.abs(Date.now() - (f.lastModified || 0)) < 120000;   // taken in the last 2 minutes
+    if (fresh) say('CAMERA WORKED. The picture came right back.', 'ok');
+    else say('A picture came back, but it is an older one from the gallery.', 'bad');
+    try { pic.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  });
+
+  pic.addEventListener('error', function () {
+    pic.hidden = true;
+    say('The picture came back but could not be shown.', 'bad');
+  });
+})();
+</script>
+</body>
+</html>
